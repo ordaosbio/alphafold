@@ -39,7 +39,9 @@ Note that comments are not allowed in JSON files.
 {
   "name": "Test Fold Job Number One",
   "modelSeeds": [],
-  "sequences": [...]
+  "sequences": [...],
+  "dialect": "alphafoldserver",
+  "version": 1
 }
 ```
 
@@ -52,6 +54,20 @@ Valid entity types mirror those available in the AlphaFold Server web interface:
 *   `rnaSequence` – used for RNA (single strand)
 *   `ligand` – used for allowed ligands
 *   `ion` – used for allowed ions
+*   `dialect` – The dialect of the input JSON. It should be set to
+    `alphafoldserver`
+*   `version` – The version of the input JSON. It should be set to 1. See
+    [versions](#versions) below for more information.
+
+## Versions
+
+The top-level `version` field (for the `alphafoldserver` dialect) can be either
+`undefined` or `1`. The following features have been added in respective
+versions:
+
+*   Not set: the initial AlphaFold Server input format.
+*   `1`: added the option of specifying external templates using newly added
+    fields `maxTemplateDate` and `useStructureTemplate`.
 
 ### Protein chains
 
@@ -82,6 +98,37 @@ the post-translational modifications.
     `CCD_MCS`, `CCD_HYP`, `CCD_HY3`, `CCD_LYZ`, `CCD_AHB`, `CCD_P1L`, `CCD_SNN`,
     `CCD_SNC`, `CCD_TRF`, `CCD_KCR`, `CCD_CIR`, `CCD_YHA`
 
+`useStructureTemplate` is an optional boolean that determines whether the model
+should use PDB templates, with a default value of `true`.
+
+`maxTemplateDate` is an optional ISO 8601 date string (YYYY-MM-DD) specifying
+the upper date limit for considering PDB templates. Only templates released on
+or before this date will be used. The lower bound for the date is 1976-01-01
+(which effectively cuts off all templates) and the maximum date one can
+currently set is 2025-02-03 (date of last download from PDB used to generate the
+templates).
+
+`unpairedMsa` is an optional string containing a multiple sequence
+alignment (MSA) in A3M format. Providing an unpaired MSA allows you to guide
+the prediction process, e.g. predict different structural states of the protein
+using MSA clustering. Please refer to the
+[FAQ](https://alphafoldserver.com/faq#what-structure-templates-and-msa-are-used-by-alphafold-server-can-i-customize-these)
+for more details on unpaired MSAs and how they are used.
+
+`templates` is an optional list of dictionaries that allows you to provide
+custom structural templates.
+
+*   `mmcif` is a string containing the mmCIF file content for the template.
+*   `queryIndices` is a list O-based indices in the query sequence, defining the
+    mapping from query residues to template residues.
+*   `templateIndices` is a list of O-based indices in the template sequence,
+    specifying the mapping from query residues to template residues defined in
+    the mmCIF file. Note that unresolved mmCIF residues must be taken into
+    account when specifying template indices.
+
+Note: `queryIndices` and `templateIndices` are parallel arrays where
+`queryIndices[i]` maps to `templateIndices[i]`.
+
 ```json
 {
   "proteinChain": {
@@ -109,13 +156,23 @@ the post-translational modifications.
       }
     ],
 
-    "count": 1
+    "count": 1,
+    "maxTemplateDate": "2018-01-20",
+    "unpairedMsa": ">query\nPREACHINGS\n>unpaired seq 1\nPREA--INGS",
+    "templates": [
+      {
+        "mmcif": ...,
+        "queryIndices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        "templateIndices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+      }
+    ]
   }
 },
 {
   "proteinChain": {
     "sequence": "REACHER",
-    "count": 1
+    "count": 1,
+    "useStructureTemplate": false
   }
 }
 ```
@@ -281,6 +338,8 @@ sequence:
         "count": 2
       }
     }
-  ]
+  ],
+  "dialect": "alphafoldserver",
+  "version": 1
 }
 ```
